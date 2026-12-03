@@ -1,0 +1,44 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a routerLink="/trajets" class="logo" (click)="menuOuvert.set(false)">
+      <span class="logo-icone" aria-hidden="true">🚗</span>
+      <span>COV'<strong>UNI</strong></span>
+    </a>
+
+    <button
+      class="burger"
+      type="button"
+      aria-label="Ouvrir le menu"
+      [attr.aria-expanded]="menuOuvert()"
+      (click)="basculerMenu()"
+    >
+      ☰
+    </button>
+
+    <nav class="nav-liens" [class.ouvert]="menuOuvert()" (click)="menuOuvert.set(false)">
+      <a routerLink="/trajets" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">
+        Trajets
+      </a>
+      @if (auth.estConnecte()) {
+        <a routerLink="/trajets/nouveau" routerLinkActive="actif">Proposer un trajet</a>
+        <a routerLink="/reservations" routerLinkActive="actif">Mes réservations</a>
+        @if (auth.estAdmin()) {
+          <a routerLink="/admin" routerLinkActive="actif">Administration</a>
+        }
+        <span class="nav-user">
+          <span class="avatar" aria-hidden="true">{{ auth.user()?.nom?.charAt(0) }}</span>
+          {{ auth.user()?.nom }}
+          @if (auth.estAdmin()) {
+            <span class="tag">admin</span>
+          }
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="deconnexion()">
+          Déconnexion
+        </button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="actif">Connexion</a>
+        <a routerLink="/register" class="btn btn-primary btn-sm">Inscription</a>
+      }
+    </nav>
+  </div>
+</header>

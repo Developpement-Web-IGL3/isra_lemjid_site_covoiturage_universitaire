@@ -1,0 +1,52 @@
+<li class="carte reservation-item">
+  <div class="reservation-principal">
+    @if (trajet(); as t) {
+      <a class="reservation-titre" [routerLink]="['/trajets', t.id]">
+        {{ t.depart }} → {{ t.arrivee }}
+      </a>
+      <div class="muted">
+        {{ t.dateDepart | date: 'EEEE d MMMM, HH:mm' }} · conducteur : {{ t.conducteur }}
+      </div>
+    } @else {
+      <span class="reservation-titre">Trajet #{{ reservation().trajetId }}</span>
+    }
+    <div class="muted small">
+      Passager : {{ reservation().passager }} · réservé le
+      {{ reservation().dateReservation | date: 'dd/MM/yyyy HH:mm' }}
+    </div>
+  </div>
+
+  <div class="reservation-places">
+    @if (edition()) {
+      <input
+        type="number"
+        min="1"
+        [max]="maxPlaces()"
+        [formControl]="places"
+        aria-label="Nombre de places"
+        class="input-court"
+      />
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="places.invalid" (click)="valider()">
+        OK
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="annulerEdition()">Annuler</button>
+      @if (places.hasError('placesInsuffisantes')) {
+        <div class="erreur small">Maximum {{ maxPlaces() }} place(s)</div>
+      }
+    } @else {
+      <strong>{{ reservation().nombrePlaces }} place(s)</strong>
+      @if (trajet(); as t) {
+        <span class="muted">{{ t.prix | prix: reservation().nombrePlaces }}</span>
+      }
+    }
+  </div>
+
+  @if (modifiable() && !edition()) {
+    <div class="reservation-actions">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="edition.set(true)">Modifier</button>
+      <button type="button" class="btn btn-danger btn-sm" (click)="annuler.emit(reservation())">
+        Annuler
+      </button>
+    </div>
+  }
+</li>

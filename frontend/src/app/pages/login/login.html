@@ -1,0 +1,21 @@
+<div class="container page page-etroite">
+  <section class="carte">
+    <h1>Connexion</h1>
+    <form [formGroup]="form" (ngSubmit)="connexion()" novalidate>
+      <label class="champ">
+        <span>Email universitaire</span>
+        <input type="email" formControlName="email" autocomplete="email" placeholder="nom@univ.tn" />
+        <app-field-error [control]="form.controls.email" />
+      </label>
+      <label class="champ">
+        <span>Mot de passe</span>
+        <input type="password" formControlName="motDePasse" autocomplete="current-password" />
+        <app-field-error [control]="form.controls.motDePasse" />
+      </label>
+      <button type="submit" class="btn btn-primary btn-bloc" [disabled]="envoi()">
+        {{ envoi() ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </form>
+    <p class="muted">Pas encore de compte ? <a routerLink="/register">Inscrivez-vous</a></p>
+  </section>
+</div>

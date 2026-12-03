@@ -1,0 +1,65 @@
+<div class="container page page-etroite">
+  <a routerLink="/trajets" class="retour">← Retour aux trajets</a>
+
+  <section class="carte">
+    <h1>{{ modeEdition() ? 'Modifier le trajet' : 'Proposer un trajet' }}</h1>
+
+    @if (chargementTrajet()) {
+      <p class="etat">Chargement…</p>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+        <datalist id="villes">
+          @for (v of villesSuggerees; track v) {
+            <option [value]="v"></option>
+          }
+        </datalist>
+
+        <div class="ligne">
+          <label class="champ">
+            <span>Départ *</span>
+            <input formControlName="depart" list="villes" placeholder="ex. FST" />
+            <app-field-error [control]="form.controls.depart" />
+          </label>
+          <label class="champ">
+            <span>Arrivée *</span>
+            <input formControlName="arrivee" list="villes" placeholder="ex. Ariana" />
+            <app-field-error [control]="form.controls.arrivee" />
+          </label>
+        </div>
+        @if (form.hasError('villesIdentiques') && form.controls.arrivee.touched) {
+          <div class="erreur small" role="alert">Le départ et l'arrivée doivent être différents.</div>
+        }
+
+        <label class="champ">
+          <span>Date et heure de départ *</span>
+          <input type="datetime-local" formControlName="dateDepart" />
+          <app-field-error [control]="form.controls.dateDepart" />
+        </label>
+
+        <div class="ligne">
+          <label class="champ">
+            <span>Places proposées *</span>
+            <input type="number" formControlName="places" min="1" max="8" />
+            <app-field-error [control]="form.controls.places" />
+          </label>
+          <label class="champ">
+            <span>Prix par place (DT) *</span>
+            <input type="number" formControlName="prix" min="0" step="0.5" />
+            <app-field-error [control]="form.controls.prix" />
+          </label>
+        </div>
+
+        <p class="muted">
+          Gain maximum : {{ form.controls.prix.value | prix: form.controls.places.value }}
+        </p>
+
+        <div class="trajet-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="envoi()">
+            {{ envoi() ? 'Enregistrement…' : modeEdition() ? 'Enregistrer' : 'Publier le trajet' }}
+          </button>
+          <a routerLink="/trajets" class="btn btn-ghost">Annuler</a>
+        </div>
+      </form>
+    }
+  </section>
+</div>

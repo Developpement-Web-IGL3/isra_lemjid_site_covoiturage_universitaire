@@ -1,0 +1,96 @@
+<div class="container page">
+  <a routerLink="/trajets" class="retour">← Retour aux trajets</a>
+
+  @if (trajet(); as t) {
+    <div class="detail-grille">
+      <section class="carte">
+        <div class="trajet-entete">
+          <h1 class="trajet-villes">
+            {{ t.depart }} <span class="fleche">→</span> {{ t.arrivee }}
+          </h1>
+          <span [appStatutPlaces]="t.placesRestantes" [total]="t.places">
+            {{ t.placesRestantes | places: 'restante(s)' }}
+          </span>
+        </div>
+
+        <dl class="details">
+          <dt>Départ</dt>
+          <dd>
+            {{ t.dateDepart | date: 'EEEE d MMMM y à HH:mm' }}
+            <span class="muted">({{ t.dateDepart | dateRelative }})</span>
+          </dd>
+          <dt>Conducteur</dt>
+          <dd>{{ t.conducteur }} @if (estConducteur()) { <span class="tag">vous</span> }</dd>
+          <dt>Prix</dt>
+          <dd>{{ t.prix | prix }} par place</dd>
+          <dt>Capacité</dt>
+          <dd>{{ t.places }} place(s) au total</dd>
+        </dl>
+
+        @if (peutGerer()) {
+          <div class="trajet-actions">
+            <a class="btn btn-ghost" [routerLink]="['/trajets', t.id, 'modifier']">Modifier</a>
+            <button type="button" class="btn btn-danger" (click)="supprimerTrajet()">Supprimer</button>
+          </div>
+        }
+      </section>
+
+      <aside class="carte" id="reserver">
+        <h2>Réserver</h2>
+        @if (!auth.estConnecte()) {
+          <p>Connectez-vous pour réserver une place sur ce trajet.</p>
+          <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/trajets/' + t.id }">
+            Se connecter
+          </a>
+        } @else if (estConducteur()) {
+          <p class="muted">Vous êtes le conducteur de ce trajet.</p>
+        } @else if (estPasse()) {
+          <p class="muted">Ce trajet est déjà passé.</p>
+        } @else if (t.placesRestantes === 0) {
+          <p class="muted">Ce trajet est complet.</p>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="reserver()" novalidate>
+            <label class="champ">
+              <span>Nombre de places</span>
+              <input type="number" formControlName="nombrePlaces" min="1" [max]="t.placesRestantes" />
+              <app-field-error [control]="form.controls.nombrePlaces" />
+            </label>
+            <p class="total">
+              Total : <strong>{{ t.prix | prix: form.controls.nombrePlaces.value }}</strong>
+            </p>
+            <button type="submit" class="btn btn-primary btn-bloc" [disabled]="envoi()">
+              {{ envoi() ? 'Réservation…' : 'Confirmer la réservation' }}
+            </button>
+          </form>
+        }
+        @if (maReservation(); as r) {
+          <p class="info-box">✔ Vous avez déjà réservé {{ r.nombrePlaces }} place(s) sur ce trajet.</p>
+        }
+      </aside>
+    </div>
+
+    @if (auth.estConnecte() && reservations().length > 0) {
+      <section>
+        <h2>Réservations sur ce trajet</h2>
+        <ul class="liste">
+          @for (r of reservations(); track r.id) {
+            <app-reservation-item
+              [reservation]="r"
+              [trajet]="t"
+              [modifiable]="auth.peutGerer(r.passagerId)"
+              (changerPlaces)="changerPlaces($event)"
+              (annuler)="annulerReservation($event)"
+            />
+          }
+        </ul>
+      </section>
+    }
+  } @else if (introuvable()) {
+    <div class="etat">
+      <h1>Trajet introuvable</h1>
+      <a routerLink="/trajets" class="btn btn-primary">Voir tous les trajets</a>
+    </div>
+  } @else {
+    <p class="etat">Chargement…</p>
+  }
+</div>
