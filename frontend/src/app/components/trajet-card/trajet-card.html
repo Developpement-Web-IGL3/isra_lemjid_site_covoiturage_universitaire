@@ -1,0 +1,38 @@
+<article class="carte trajet-card" [class.passe]="passe">
+  <div class="trajet-entete">
+    <div class="trajet-villes">
+      <span class="ville">{{ trajet.depart }}</span>
+      <span class="fleche" aria-hidden="true">→</span>
+      <span class="ville">{{ trajet.arrivee }}</span>
+    </div>
+    <span [appStatutPlaces]="trajet.placesRestantes" [total]="trajet.places">
+      {{ trajet.placesRestantes | places }}
+    </span>
+  </div>
+
+  <ul class="trajet-infos">
+    <li>
+      📅 {{ trajet.dateDepart | date: 'EEE d MMM, HH:mm' }}
+      <small class="muted">({{ trajet.dateDepart | dateRelative }})</small>
+    </li>
+    <li>👤 {{ trajet.conducteur }}</li>
+    <li class="prix">{{ trajet.prix | prix }} <small class="muted">/ place</small></li>
+  </ul>
+
+  <div class="trajet-actions">
+    <a class="btn btn-primary btn-sm" [routerLink]="['/trajets', trajet.id]">Voir le détail</a>
+    @if (!gerable && trajet.placesRestantes > 0 && !passe) {
+      <a class="btn btn-accent btn-sm" [routerLink]="['/trajets', trajet.id]" fragment="reserver">
+        Réserver
+      </a>
+    }
+    @if (gerable) {
+      <button type="button" class="btn btn-ghost btn-sm" (click)="modifier.emit(trajet)">
+        Modifier
+      </button>
+      <button type="button" class="btn btn-danger btn-sm" (click)="supprimer.emit(trajet)">
+        Supprimer
+      </button>
+    }
+  </div>
+</article>

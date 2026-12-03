@@ -1,0 +1,53 @@
+<section class="hero">
+  <div class="container">
+    <h1>Partagez vos trajets vers le campus</h1>
+    <p>
+      Trouvez un conducteur parmi les étudiants de votre université, ou proposez vos places libres.
+      Moins cher, plus écologique, plus convivial.
+    </p>
+    <div class="hero-stats">
+      <span><strong>{{ trajetsAffiches().length }}</strong> trajet(s) affiché(s)</span>
+      <span><strong>{{ totalPlaces() | places }}</strong> disponibles au total</span>
+    </div>
+    @if (auth.estConnecte()) {
+      <a routerLink="/trajets/nouveau" class="btn btn-accent">+ Proposer un trajet</a>
+    } @else {
+      <a routerLink="/login" class="btn btn-accent">Se connecter pour réserver</a>
+    }
+  </div>
+</section>
+
+<div class="container">
+  <app-trajet-filtres
+    [(recherche)]="recherche"
+    [(tri)]="tri"
+    [(disponiblesSeulement)]="disponiblesSeulement"
+  />
+
+  @if (chargement() && trajetsAffiches().length === 0) {
+    <p class="etat">Chargement des trajets…</p>
+  } @else if (erreur()) {
+    <div class="etat">
+      <p>Impossible de charger les trajets.</p>
+      <button type="button" class="btn btn-primary" (click)="charger()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="grille">
+      @for (trajet of trajetsAffiches(); track trajet.id) {
+        <app-trajet-card
+          [trajet]="trajet"
+          [gerable]="peutGerer(trajet)"
+          (modifier)="onModifier($event)"
+          (supprimer)="onSupprimer($event)"
+        />
+      } @empty {
+        <div class="etat">
+          <p>Aucun trajet ne correspond à votre recherche.</p>
+          <button type="button" class="btn btn-ghost" (click)="reinitialiser()">
+            Réinitialiser les filtres
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>

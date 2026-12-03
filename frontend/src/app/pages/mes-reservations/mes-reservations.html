@@ -1,0 +1,60 @@
+<div class="container page">
+  <h1>Bonjour {{ auth.user()?.nom }} 👋</h1>
+
+  <section>
+    <div class="section-titre">
+      <h2>Mes réservations ({{ mesReservations().length }})</h2>
+      @if (mesReservations().length > 0) {
+        <span class="muted">Total : {{ totalDepense() | prix }}</span>
+      }
+    </div>
+    <ul class="liste">
+      @for (r of mesReservations(); track r.id) {
+        <app-reservation-item
+          [reservation]="r"
+          [trajet]="trajetsParId().get(r.trajetId)"
+          (changerPlaces)="changerPlaces($event)"
+          (annuler)="annuler($event)"
+        />
+      } @empty {
+        <li class="etat">
+          Vous n'avez aucune réservation. <a routerLink="/trajets">Trouver un trajet</a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section>
+    <div class="section-titre">
+      <h2>Mes trajets proposés ({{ mesTrajets().length }})</h2>
+      <a routerLink="/trajets/nouveau" class="btn btn-primary btn-sm">+ Nouveau trajet</a>
+    </div>
+    <div class="grille">
+      @for (t of mesTrajets(); track t.id) {
+        <app-trajet-card
+          [trajet]="t"
+          [gerable]="true"
+          (modifier)="modifierTrajet($event)"
+          (supprimer)="supprimerTrajet($event)"
+        />
+      } @empty {
+        <p class="etat">Vous ne proposez aucun trajet pour le moment.</p>
+      }
+    </div>
+  </section>
+
+  @if (reservationsSurMesTrajets().length > 0) {
+    <section>
+      <h2>Passagers sur mes trajets</h2>
+      <ul class="liste">
+        @for (r of reservationsSurMesTrajets(); track r.id) {
+          <app-reservation-item
+            [reservation]="r"
+            [trajet]="trajetsParId().get(r.trajetId)"
+            [modifiable]="false"
+          />
+        }
+      </ul>
+    </section>
+  }
+</div>
