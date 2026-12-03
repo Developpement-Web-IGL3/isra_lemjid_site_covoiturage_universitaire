@@ -1,0 +1,15 @@
+# Dépendances
+node_modules/
+
+# Secrets
+.env
+!.env.example
+
+# Build / cache
+dist/
+.angular/
+coverage/
+
+# Système
+.DS_Store
+Thumbs.db
