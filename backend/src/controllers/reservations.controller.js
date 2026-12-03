@@ -1,13 +1,11 @@
 import * as data from '../data/reservations.data.js';
 import * as trajetsData from '../data/trajets.data.js';
+import { peutModifier } from '../middleware/auth.js';
 
 function valider(body) {
   const erreurs = [];
   if (!Number.isInteger(body.trajetId)) {
     erreurs.push('trajetId doit être un entier');
-  }
-  if (!body.passager || typeof body.passager !== 'string') {
-    erreurs.push('passager est requis');
   }
   if (!Number.isInteger(body.nombrePlaces) || body.nombrePlaces < 1) {
     erreurs.push('nombrePlaces doit être un entier supérieur ou égal à 1');
@@ -15,30 +13,58 @@ function valider(body) {
   return erreurs;
 }
 
-// Vérifie que le trajet existe et qu'il a assez de places.
+// Vérifie que le trajet existe et qu'il reste assez de places.
+// reservationId : réservation en cours de modification, exclue du calcul.
 // Retourne un objet { status, message } en cas de problème, sinon null.
-function verifierTrajet(body) {
+function verifierTrajet(body, user, reservationId = null) {
   const trajet = trajetsData.findById(body.trajetId);
   if (!trajet) {
     return { status: 404, message: 'Trajet introuvable' };
   }
-  if (body.nombrePlaces > trajet.places) {
+  if (trajet.conducteurId === user.id) {
+    return { status: 400, message: 'Vous ne pouvez pas réserver votre propre trajet' };
+  }
+  const restantes = Math.max(0, trajet.places - data.placesReservees(trajet.id, reservationId));
+  if (body.nombrePlaces > restantes) {
     return {
       status: 400,
-      message: `Il ne reste que ${trajet.places} place(s) sur ce trajet`,
+      message: `Il ne reste que ${restantes} place(s) sur ce trajet`,
     };
   }
   return null;
 }
 
+/** Un administrateur voit tout, un étudiant ses réservations + celles faites sur ses trajets. */
 export const getAll = (req, res) => {
-  res.json(data.findAll());
+  let reservations = data.findAll();
+  if (req.user.role !== 'admin') {
+    const mesTrajets = new Set(
+      trajetsData
+        .findAll()
+        .filter((t) => t.conducteurId === req.user.id)
+        .map((t) => t.id),
+    );
+    reservations = reservations.filter(
+      (r) => r.passagerId === req.user.id || mesTrajets.has(r.trajetId),
+    );
+  }
+  if (req.query.trajetId) {
+    reservations = reservations.filter((r) => r.trajetId === Number(req.query.trajetId));
+  }
+  res.json(reservations);
 };
 
 export const getOne = (req, res) => {
   const reservation = data.findById(Number(req.params.id));
   if (!reservation) {
     return res.status(404).json({ message: 'Réservation introuvable' });
+  }
+  const trajet = trajetsData.findById(reservation.trajetId);
+  if (
+    !peutModifier(req.user, reservation.passagerId) &&
+    trajet?.conducteurId !== req.user.id
+  ) {
+    return res.status(403).json({ message: 'Accès refusé' });
   }
   res.json(reservation);
 };
@@ -48,40 +74,50 @@ export const createReservation = (req, res) => {
   if (erreurs.length > 0) {
     return res.status(400).json({ erreurs });
   }
-  const probleme = verifierTrajet(req.body);
+  const probleme = verifierTrajet(req.body, req.user);
   if (probleme) {
     return res.status(probleme.status).json({ message: probleme.message });
   }
-  const { trajetId, passager, nombrePlaces } = req.body;
-  const reservation = data.create({ trajetId, passager, nombrePlaces });
+  const { trajetId, nombrePlaces } = req.body;
+  const reservation = data.create({
+    trajetId,
+    passager: req.user.nom,
+    passagerId: req.user.id,
+    nombrePlaces,
+  });
   res.status(201).json(reservation);
 };
 
 export const updateReservation = (req, res) => {
+  const id = Number(req.params.id);
+  const existante = data.findById(id);
+  if (!existante) {
+    return res.status(404).json({ message: 'Réservation introuvable' });
+  }
+  if (!peutModifier(req.user, existante.passagerId)) {
+    return res.status(403).json({ message: 'Seul le passager ou un administrateur peut modifier cette réservation' });
+  }
   const erreurs = valider(req.body);
   if (erreurs.length > 0) {
     return res.status(400).json({ erreurs });
   }
-  const probleme = verifierTrajet(req.body);
+  const probleme = verifierTrajet(req.body, req.user, id);
   if (probleme) {
     return res.status(probleme.status).json({ message: probleme.message });
   }
-  const { trajetId, passager, nombrePlaces } = req.body;
-  const reservation = data.update(Number(req.params.id), {
-    trajetId,
-    passager,
-    nombrePlaces,
-  });
-  if (!reservation) {
-    return res.status(404).json({ message: 'Réservation introuvable' });
-  }
-  res.json(reservation);
+  const { trajetId, nombrePlaces } = req.body;
+  res.json(data.update(id, { trajetId, nombrePlaces }));
 };
 
 export const deleteReservation = (req, res) => {
-  const supprime = data.remove(Number(req.params.id));
-  if (!supprime) {
+  const id = Number(req.params.id);
+  const existante = data.findById(id);
+  if (!existante) {
     return res.status(404).json({ message: 'Réservation introuvable' });
   }
+  if (!peutModifier(req.user, existante.passagerId)) {
+    return res.status(403).json({ message: 'Seul le passager ou un administrateur peut annuler cette réservation' });
+  }
+  data.remove(id);
   res.status(204).send();
 };
